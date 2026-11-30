@@ -14,6 +14,6 @@ Adam Smasher - Metal Over Meat (IO) 160 retail | 20 | min: EX
 Scyther 003 EX Unseen Forces Pokemon | 20 | must: 003/106 | min: EX
 Scyther 049/L-P L-P Promotional Cards Pokemon | 350 | min: EX
 Scyther 016 Wind from the Sea Pokemon | 28 | must: 016/087 | collectr: https://app.getcollectr.com/explore/product/10010494 | min: EX
-Team Rocket's Crobat ex 131 Glory of Team Rocket Pokemon | 8 | must: 131/098 | collectr: https://app.getcollectr.com/explore/product/629072
-Hanako Arasaka In a Gilded Cage 162 Welcome to Night City Cyberpunk | 10 | collectr: https://app.getcollectr.com/explore/product/729843
-Johnny Silverhand Rocking Renegade 168 Welcome to Night City Cyberpunk | 200 | collectr: https://app.getcollectr.com/explore/product/729849
+Team Rocket's Crobat ex 131 Glory of Team Rocket Pokemon | 8 | must: 131/098 | collectr: https://app.getcollectr.com/explore/product/629072 | min: EX
+Hanako Arasaka In a Gilded Cage 162 Welcome to Night City Cyberpunk | 10 | collectr: https://app.getcollectr.com/explore/product/729843 | min: EX
+Johnny Silverhand Rocking Renegade 168 Welcome to Night City Cyberpunk | 200 | collectr: https://app.getcollectr.com/explore/product/729849 | min: EX
