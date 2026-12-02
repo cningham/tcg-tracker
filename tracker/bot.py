@@ -32,7 +32,6 @@ HELP = (
     "/remove 2  (stop watching card 2)\n"
     "/price 2 45  (change card 2's max to £45)\n"
     "/condition 2 NM  (card 2: Near Mint only. Also EX, VG or any)\n"
-    "/sold 2  (UK sales of card 2 in the last 30 days, with trend. /sold 2 14 or /sold 2 4w for other periods)\n"
     "Use 'all' instead of a number to change every card, e.g. /condition all EX\n\n"
     "Add 'bin' at the end of /add to skip auctions, and NM/EX/VG for a minimum condition, "
     "e.g. /add Pikachu 025/165 12 bin NM"
@@ -61,7 +60,6 @@ def register_commands():
         {"command": "remove", "description": "Stop watching a card: /remove 2"},
         {"command": "price", "description": "Change a max price: /price 2 45"},
         {"command": "condition", "description": "Minimum condition: /condition 2 NM (or EX, VG, any)"},
-        {"command": "sold", "description": "UK sales and trend: /sold 2, /sold 2 14, /sold all"},
         {"command": "help", "description": "How to use me"},
     ])
 
@@ -312,23 +310,6 @@ def handle(text, lines, state=None):
     def numbered(changed):
         return "\n".join(f"{idx.index(i) + 1}. {describe(lines[i])}" for i in changed)
 
-    if cmd in ("/sold", "/sales"):
-        from . import sales as S
-        from .cloud import parse_watchlist
-        args = rest.split(None, 1)
-        days = S.parse_days(args[1] if len(args) > 1 else "")
-        which = targets(args[0]) if args else None
-        if not which or days is None:
-            return ("Send it like /sold 2 (card 2, last 30 days), /sold 2 14 (last 14 days), "
-                    "/sold 2 4w (last 4 weeks), or /sold all."), None
-        cards = [parse_watchlist(lines[i])[0][0] for i in which]
-        if len(cards) == 1:
-            return S.report(cards[0], days), None
-        out = [f"UK sales, last {days} days:"]
-        out += [f"{idx.index(i) + 1}. {S.one_line(c, days)}" for i, c in zip(which, cards)]
-        out.append("\nSend /sold 2 for details and the trend on card 2.")
-        return "\n".join(out), None
-
     if cmd in ("/remove", "/delete"):
         which = targets(rest)
         if not which:
@@ -377,11 +358,6 @@ def handle(text, lines, state=None):
 
 def save(path, lines_text, message):
     Path(path).write_text(lines_text, encoding="utf-8")
-    commit([path], message)
-
-
-def commit(paths, message):
-    """Commit and push files from inside GitHub Actions (no-op elsewhere)."""
     if os.environ.get("GITHUB_ACTIONS") != "true":
         return
     # Commit so the change sticks for the next run. Pushes made with the
@@ -390,9 +366,7 @@ def commit(paths, message):
     try:
         git("config", "user.name", "github-actions[bot]")
         git("config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com")
-        git("add", *paths)
-        if subprocess.run(["git", "diff", "--cached", "--quiet"]).returncode == 0:
-            return  # nothing changed
+        git("add", path)
         git("commit", "-m", message)
         for _ in range(3):
             try:
@@ -401,9 +375,9 @@ def commit(paths, message):
                 return
             except subprocess.CalledProcessError:
                 continue
-        log.warning("Couldn't push %s", ", ".join(paths))
+        log.warning("Couldn't push watchlist change")
     except subprocess.CalledProcessError as e:
-        log.warning("Couldn't commit %s: %s", ", ".join(paths), (e.stderr or "")[:200])
+        log.warning("Couldn't commit watchlist change: %s", (e.stderr or "")[:200])
 
 
 def preview(ebay, line):

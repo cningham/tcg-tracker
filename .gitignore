@@ -4,4 +4,3 @@ __pycache__/
 *.db
 state/
 *.csv
-!data/sales.csv

@@ -88,35 +88,22 @@ def save_seen(path, seen):
     Path(path).write_text(json.dumps(seen))
 
 
-BIN_LIMIT = 200
-
-
-def check_all(ebay, cards, seen, conditions=None, sales=None, do_bin=True):
-    """One pass over all cards. Returns (alerts sent, errors).
-    Searches aren't capped at the max price, so the same results also feed
-    the sold-price history; the price check happens below instead."""
+def check_all(ebay, cards, seen, conditions=None):
+    """One pass over all cards. Returns (alerts sent, errors)."""
     from .condition import ConditionChecker, label
     conditions = conditions or ConditionChecker(ebay)
     alerts = errors = 0
     for card in cards:
-        kinds = [("FIXED_PRICE", None)] if do_bin else []
-        # Auctions are always searched (even for Buy-It-Now-only cards) so
-        # their final prices can be recorded; alerts still respect bin-only.
-        kinds.append(("AUCTION", config.AUCTION_WINDOW_MINUTES))
+        kinds = [("FIXED_PRICE", None)]
+        if card["include_auctions"]:
+            kinds.append(("AUCTION", config.AUCTION_WINDOW_MINUTES))
         for kind, window in kinds:
-            limit = BIN_LIMIT if kind == "FIXED_PRICE" else 50
             try:
-                results = ebay.search(tgbot.search_words(card["query"]), None, kind=kind,
-                                      ending_within_minutes=window, limit=limit)
+                results = ebay.search(tgbot.search_words(card["query"]), card["max_price"], kind=kind,
+                                      ending_within_minutes=window)
             except Exception as e:
                 errors += 1
                 log.warning("search failed: %s", type(e).__name__)
-                continue
-            if sales is not None:
-                relevant = [m for m in results
-                            if checker.reject_reason(dict(card, max_price=10**6), m) is None]
-                sales.observe(card, kind, relevant, complete=len(results) < limit)
-            if kind == "AUCTION" and not card["include_auctions"]:
                 continue
             for m in results:
                 key = f"{card['key']}|{m['item_id']}"
@@ -192,7 +179,6 @@ def main(argv=None):
                    help="minutes between checks")
     p.add_argument("--seen", default="state/seen.json")
     p.add_argument("--watchlist", default="watchlist.txt")
-    p.add_argument("--sales", default="data/sales.csv")
     p.add_argument("--quiet", action="store_true",
                    help="with --hello: only message if something is wrong")
     p.add_argument("--hello", action="store_true",
@@ -225,18 +211,13 @@ def main(argv=None):
     seen = load_seen(args.seen)
     from .condition import ConditionChecker
     conditions = ConditionChecker(ebay)
-    from .sales import SalesTracker
-    sales = SalesTracker(Path(args.seen).parent / "sales_state.json", args.sales)
     deadline = time.time() + args.minutes * 60
     passes = 0
     while True:
         started = time.time()
         if cards:
-            # Buy It Now every other pass (10 min), auctions every pass (5 min),
-            # to stay well inside eBay's 5,000 calls a day.
-            alerts, errors = check_all(ebay, cards, seen, conditions, sales, do_bin=passes % 2 == 0)
+            alerts, errors = check_all(ebay, cards, seen, conditions)
             save_seen(args.seen, seen)
-            sales.save_state()
             passes += 1
             log.info("pass %d: %d card(s), %d alert(s), %d error(s), conditions looked up: %s",
                      passes, len(cards), alerts, errors, conditions.stats or "none")
@@ -245,8 +226,6 @@ def main(argv=None):
         next_at = started + args.every * 60
         if next_at >= deadline:
             break
-        if sales.new_sales >= 1 and passes % 6 == 0:
-            tgbot.commit([args.sales], "Sales history update")
         # Between eBay checks, listen for Telegram commands.
         while time.time() < next_at:
             if bot.poll(next_at - time.time()):
@@ -254,14 +233,10 @@ def main(argv=None):
                 cards, _ = parse_watchlist(load_watchlist_text(args.watchlist))
                 fresh = [c for c in cards if c["key"] not in old_keys]
                 if fresh:  # check newly added cards straight away
-                    check_all(ebay, fresh, seen, conditions, sales)
+                    check_all(ebay, fresh, seen, conditions)
                     save_seen(args.seen, seen)
             elif not tgbot.enabled():
                 time.sleep(max(0, next_at - time.time()))
-    if sales.new_sales:
-        tgbot.commit([args.sales], "Sales history update")
-        log.info("recorded %d sale(s) this run", sales.new_sales)
-
 
 if __name__ == "__main__":
     main()

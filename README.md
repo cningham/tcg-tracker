@@ -13,7 +13,7 @@ when one is listed under your max price (price + postage). Runs free on GitHub A
 The tracker runs on GitHub Actions. In a **public** repo this is free with no minute limit.
 Only the code is public: your watchlist, keys and alerts stay private, and the run logs only show counts.
 
-Auctions are checked every 5 minutes and Buy It Now every 10, around the clock: each run lasts about 28 minutes and then starts the next one.
+Checks happen every 5 minutes, around the clock: each run lasts about 28 minutes and then starts the next one.
 
 ### 1. Get the keys
 - **eBay:** at https://developer.ebay.com, create a **Production** keyset and copy the App ID (Client ID) and Cert ID (Client Secret).
@@ -37,8 +37,6 @@ Message your bot:
 - `/market 2` shows the 10 cheapest eBay listings for card 2 right now, at any price. You can also use `/market Scyther 003/106` or `/market` plus a Collectr link.
 - `/remove 2` stops watching card 2.
 - `/price 2 45` changes card 2's max to £45.
-- `/sold 2` shows UK sales of card 2 over the last 30 days: how many, median/lowest/highest price and the trend. `/sold 2 14` or `/sold 2 4w` for other periods, `/sold all` for a one-line summary of every card.
-  eBay only gives sold data to approved businesses, so the tracker records sales itself from the listings it watches (UK sellers only): auctions that end with bids (last bid seen, checked every 5 minutes) and Buy It Now listings that disappear early (likely sold). History builds up from when this was added and is saved in `data/sales.csv`.
 - Use `all` instead of a card number to change every card at once: `/condition all EX`, `/price all 30`, `/remove all`.
 - `/condition 2 NM` only alerts for card 2 in Near Mint. Also `EX` (excellent / lightly played), `VG` (very good / played) or `any`.
   Condition comes from eBay's "Card Condition" field, or the title if that's missing. Listings that don't state a condition still come through, marked "not stated".
