@@ -53,10 +53,11 @@ class Ebay:
         """Return a list of normalised listings under max_price (item price only;
         postage is added afterwards by the checker)."""
         filters = [
-            f"price:[..{max_price:.2f}]",
             f"priceCurrency:{config.EBAY_CURRENCY}",
             f"buyingOptions:{{{kind}}}",
         ]
+        if max_price is not None:
+            filters.insert(0, f"price:[..{max_price:.2f}]")
         if config.EBAY_DELIVERY_COUNTRY:
             filters.append(f"deliveryCountry:{config.EBAY_DELIVERY_COUNTRY}")
         if config.EBAY_ITEM_LOCATION:
@@ -145,4 +146,5 @@ def normalise(item, kind):
         "condition": item.get("condition", ""),
         "condition_id": str(item.get("conditionId", "")),
         "bids": item.get("bidCount"),
+        "country": (item.get("itemLocation") or {}).get("country", ""),
     }
